@@ -1,0 +1,13 @@
+# Tool versions and tasks for this repo. Install mise, then run `mise install`.
+[tools]
+opentofu = "1.12.5"
+
+[tasks.plan]
+description = "Load credentials from Bitwarden, then tofu plan"
+dir = "infrastructure"
+run = "bash -c 'source scripts/tofu-env.sh && tofu plan'"
+
+[tasks.apply]
+description = "Load credentials from Bitwarden, then tofu apply"
+dir = "infrastructure"
+run = "bash -c 'source scripts/tofu-env.sh && tofu apply'"

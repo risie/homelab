@@ -17,12 +17,7 @@ terraform {
   }
 }
 
+# Endpoint and API token come from PROXMOX_VE_ENDPOINT and PROXMOX_VE_API_TOKEN (see scripts/tofu-env.sh).
 provider "proxmox" {
-  endpoint = var.proxmox_api_url
-  username = var.username
-  password = var.password
   insecure = true
-  ssh {
-    agent = true
-  }
 }
