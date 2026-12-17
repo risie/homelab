@@ -7,18 +7,17 @@ Runs on Proxmox → single container host with Docker Compose.
 
 ```
 Proxmox
-└── container-host (Ubuntu 24.04, 6 vCPU, 6GB RAM)
+└── container-host (Ubuntu 22.04, 4 vCPU, 6GB RAM)
     ├── Docker Compose
     │   ├── forgejo-db (Postgres 16)
     │   ├── forgejo (Git + Actions)
     │   ├── forgejo-tailscale (sidecar)
-    │   ├── hermes (AI agent)
-    │   └── hermes-tailscale (sidecar)
+    │   └── hermes (AI agent CLI/TUI)
     └── Tailscale (host-level)
 ```
 
-Tailscale sidecars expose each service with HTTPS via Tailscale Serve.
-Forgejo and Hermes communicate internally via Docker network DNS.
+Tailscale sidecar exposes Forgejo with HTTPS via Tailscale Serve.
+Hermes is accessed via Tailscale SSH into the VM, then `docker exec` into the container.
 
 ## Project Structure
 
@@ -29,14 +28,15 @@ Homelab/
 ├── AGENTS.md
 ├── infrastructure/              # OpenTofu → container host VM on Proxmox
 │   ├── main.tf
-│   ├── cloud_init.tf
-│   ├── images.tf
 │   ├── variables.tf
 │   ├── outputs.tf
 │   ├── providers.tf
-│   └── templates/
-│       ├── cloud-config.yaml.tpl   # Installs Docker, Compose, Tailscale
-│       └── network-config.yaml.tpl
+│   └── scripts/tofu-env.sh      # Loads credentials from Bitwarden
+├── compose/                     # Docker Compose application stack
+│   ├── docker-compose.yaml
+│   ├── .env.example
+│   └── tailscale/
+│       └── forgejo-serve.json
 └── applications/                # (kept for reference, not used)
     └── infrastructure/
         ├── platform/
@@ -45,6 +45,18 @@ Homelab/
             ├── forgejo/
             └── hermes/
 ```
+## Credentials
+
+OpenTofu reads everything from the environment. Nothing secret, and no real address, is stored in this repo.
+
+| Variable | What | Where it comes from |
+|---|---|---|
+| `PROXMOX_VE_ENDPOINT` | Proxmox API URL by Tailscale name, e.g. `https://proxmox.<tailnet>.ts.net:8006/` | Bitwarden item `proxmox tofu@pve` (URL field) |
+| `PROXMOX_VE_API_TOKEN` | `tofu@pve!tofu=<secret>` | Bitwarden item `proxmox tofu@pve` (password field) |
+
+Load them with `source scripts/tofu-env.sh` (from `infrastructure/`), or run `mise run plan` / `mise run apply` from the repo root. Run `bw lock` when done.
+
+Fallback when Tailscale is down: at home, set `PROXMOX_VE_ENDPOINT` to the host's LAN address for that session.
 
 ## Deploy
 
@@ -56,51 +68,84 @@ tofu init && tofu apply
 # 2. SSH into the host
 ssh ubuntu@$(tofu output -raw container_host_ip)
 
-# 3. Edit placeholders in /opt/homelab/docker-compose.yaml
-sudo nano /opt/homelab/docker-compose.yaml
-
-# 4. Start services
+# 3. Copy compose files and create .env from example
 cd /opt/homelab
+cp .env.example .env
+nano .env
+
+# 4. Set data directory ownership
+sudo mkdir -p /mnt/data/workspace
+sudo chown -R 1000:1000   /mnt/data/forgejo
+sudo chown -R 999:999     /mnt/data/forgejo-db
+sudo chown -R 10000:10000 /mnt/data/hermes
+sudo chown -R 10000:10000 /mnt/data/workspace
+sudo chown -R 0:0         /mnt/data/tailscale-state-forgejo
+
+# 5. Start services
 docker compose up -d
 
-# 5. Authenticate Tailscale sidecars (they will print auth URLs)
+# 6. Authenticate the Forgejo Tailscale sidecar
 docker compose logs -f forgejo-tailscale
-docker compose logs -f hermes-tailscale
 ```
 
 ## Access
 
-After Tailscale sidecars authenticate, services are available at:
-- Forgejo: `https://forgejo.<tailnet-name>.ts.net`
-- Hermes: `https://hermes.<tailnet-name>.ts.net`
+After the Tailscale sidecar authenticates:
+- **Forgejo:** `https://<FORGEJO_HOSTNAME>.<TAILNET_NAME>.ts.net`
+
+**Hermes** is accessed via Tailscale SSH into the VM:
+```bash
+ssh ubuntu@container-host.<TAILNET_NAME>.ts.net
+docker exec -it hermes hermes        # CLI
+docker exec -it hermes hermes --tui  # TUI
+```
 
 Internal service communication: `http://forgejo:3000` (Docker DNS)
 
+> Note: Tailscale SSH must be enabled on the VM and the `ubuntu` user approved in the Tailscale admin console.
+
 ## Infrastructure
 
-Single Ubuntu VM on Proxmox using OpenTofu with cloud-init.
+Single Ubuntu VM on Proxmox using OpenTofu, through the Proxmox API only. Cloud-init uses Proxmox's built-in fields (user, SSH key, DHCP); there are no snippets and no SSH from Tofu to the host.
 
-- **6 vCPU, 6GB RAM, 80GB disk**
-- **Docker + Docker Compose** auto-installed
-- **Tailscale** auto-installed (host + container sidecars)
-- **DHCP** for simplicity (Tailscale handles access)
+- **4 vCPU, 6GB RAM, 80GB disk**
+- **DHCP** address, reached by name
+- **QEMU guest agent** not in the stock cloud image; it moves into the golden image (the current VM still has it from the old snippet)
+- Docker, Docker Compose, and Tailscale are installed manually after provisioning
+- Tailscale SSH is used to access the VM for Hermes CLI/TUI
+
+## IP Configuration
+
+The container host gets its address from DHCP. Reach it by name (Tailscale or local DNS), not by IP.
+After apply, `tofu output container_host_ipv4_addresses` shows what the guest agent reports.
+If a stable LAN address is needed, use a DHCP reservation on the router, not an address in code.
 
 ## Applications
 
 | Service | Purpose | Access |
 |---------|---------|--------|
 | Forgejo + Postgres | Git hosting, CI/CD | Tailscale Serve HTTPS |
-| Hermes | AI agent interface | Tailscale Serve HTTPS |
+| Hermes | AI agent (full agent, CLI/TUI) | Tailscale SSH + `docker exec` |
 
 ## Before First Deploy
 
-Replace `CHANGE_ME_*` placeholders in `/opt/homelab/docker-compose.yaml`:
+Copy `.env.example` to `.env` and replace `CHANGE_ME_*` values:
 
-| Placeholder | What to put |
-|-------------|-------------|
-| `CHANGE_ME_FORGEJO_DB_PASS` | Strong password for Postgres |
-| `CHANGE_ME_FORGEJO_HOSTNAME` | Tailscale hostname (e.g., `forgejo.tail1234.ts.net`) |
-| `CHANGE_ME_TAILSCALE_AUTH_KEY` | Pre-auth key from Tailscale admin console |
+```bash
+cd /opt/homelab
+cp .env.example .env
+nano .env
+```
+
+| Variable | What to put |
+|----------|-------------|
+| `FORGEJO_DB_PASS` | Strong password for Postgres |
+| `FORGEJO_HOSTNAME` | Tailscale machine name for Forgejo (e.g., `forgejo`) |
+| `TAILNET_NAME` | Your Tailscale tailnet name (e.g., `tail1234`) |
+| `TAILSCALE_AUTH_KEY` | Pre-auth key from Tailscale admin console |
+
+The full MagicDNS hostname will be:
+- Forgejo: `https://<FORGEJO_HOSTNAME>.<TAILNET_NAME>.ts.net`
 
 ## Backup
 
@@ -112,7 +157,7 @@ docker compose cp forgejo:/data /backup/forgejo-data
 docker compose cp forgejo-db:/var/lib/postgresql/data /backup/forgejo-db-data
 
 # Backup Hermes data
-docker compose cp hermes:/app/data /backup/hermes-data
+docker compose cp hermes:/opt/data /backup/hermes-data
 ```
 
 ## Roadmap (Future Iterations)
