@@ -1,5 +1,5 @@
 data "local_file" "ssh_public_key" {
-  filename = pathexpand("~/.ssh/lab.pub")
+  filename = pathexpand("~/.ssh/homelab_ed25519.pub")
 }
 
 resource "proxmox_download_file" "ubuntu_cloud_image" {
@@ -15,7 +15,7 @@ resource "proxmox_virtual_environment_vm" "container_host" {
   node_name = var.proxmox_node
 
   cpu {
-    cores = 6
+    cores = 4
     type  = "host"
   }
 
@@ -25,39 +25,51 @@ resource "proxmox_virtual_environment_vm" "container_host" {
 
   network_device {
     bridge   = "vmbr0"
+    model    = "virtio"
     firewall = false
   }
 
   disk {
     datastore_id = "local-lvm"
     import_from  = proxmox_download_file.ubuntu_cloud_image.id
-    interface    = "scsi0"
+    interface    = "virtio0"
     iothread     = true
     discard      = "on"
     size         = 80
   }
 
-  agent {
-    enabled = true
+  disk {
+    datastore_id = "local-lvm"
+    interface    = "virtio1"
+    size         = 200
   }
 
+  # The stock Ubuntu cloud image has no qemu-guest-agent. The current VM got it from the old
+  # snippet; a fresh VM won't until the golden image. Set enabled = false if rebuilding before then.
+  agent {
+    enabled = false
+    timeout = "60s"
+  }
+
+  # Cloud-init from Proxmox's built-in fields only: no snippet, so no SSH from Tofu to the host.
+  # Anything beyond user, key and network (packages, commands) belongs in the image.
   initialization {
+    user_account {
+      username = "ubuntu"
+      keys     = [trimspace(data.local_file.ssh_public_key.content)]
+    }
     ip_config {
       ipv4 {
         address = "dhcp"
       }
     }
-    dns {
-      servers = ["1.1.1.1"]
-    }
-
-    user_data_file_id     = proxmox_virtual_environment_file.cloud_config.id
-    network_data_file_id  = proxmox_virtual_environment_file.network_config.id
   }
 
   lifecycle {
     ignore_changes = [
       disk[0].import_from,
     ]
+    # prevent_destroy = true
   }
+
 }
