@@ -26,12 +26,13 @@ Homelab/
 ├── .gitignore
 ├── README.md
 ├── AGENTS.md
+├── mise.toml                    # Pinned tools (OpenTofu, fnox) and tasks
+├── fnox.toml                    # Secret references (Bitwarden), no values
 ├── infrastructure/              # OpenTofu → container host VM on Proxmox
 │   ├── main.tf
 │   ├── variables.tf
 │   ├── outputs.tf
 │   ├── providers.tf
-│   └── scripts/tofu-env.sh      # Loads credentials from Bitwarden
 ├── compose/                     # Docker Compose application stack
 │   ├── docker-compose.yaml
 │   ├── .env.example
@@ -47,16 +48,24 @@ Homelab/
 ```
 ## Credentials
 
-OpenTofu reads everything from the environment. Nothing secret, and no real address, is stored in this repo.
+OpenTofu reads its credentials from the environment, and fnox puts them there from Bitwarden, only for the `tofu` process.
+Nothing secret, and no real address, is stored in this repo. `fnox.toml` (repo root) lists references, never values.
 
-| Variable | What | Where it comes from |
+| Variable | What | Bitwarden item `proxmox tofu@pve` |
 |---|---|---|
-| `PROXMOX_VE_ENDPOINT` | Proxmox API URL by Tailscale name, e.g. `https://proxmox.<tailnet>.ts.net:8006/` | Bitwarden item `proxmox tofu@pve` (URL field) |
-| `PROXMOX_VE_API_TOKEN` | `tofu@pve!tofu=<secret>` | Bitwarden item `proxmox tofu@pve` (password field) |
+| `PROXMOX_VE_API_TOKEN` | `tofu@pve!tofu=<secret>` | password field |
+| `PROXMOX_VE_ENDPOINT` | Proxmox API URL by Tailscale name, e.g. `https://proxmox.<tailnet>.ts.net:8006/` | URI field |
 
-Load them with `source scripts/tofu-env.sh` (from `infrastructure/`), or run `mise run plan` / `mise run apply` from the repo root. Run `bw lock` when done.
+From the repo root:
 
-Fallback when Tailscale is down: at home, set `PROXMOX_VE_ENDPOINT` to the host's LAN address for that session.
+```bash
+mise install                              # once: OpenTofu and fnox, pinned in mise.toml
+export BW_SESSION="$(bw unlock --raw)"    # once per terminal
+mise run plan                             # or: mise run apply / mise run output
+bw lock                                   # when done
+```
+
+Fallback when Tailscale is down: at home, temporarily set the item's URI to the host's LAN address.
 
 ## Deploy
 

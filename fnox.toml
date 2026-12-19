@@ -1,0 +1,16 @@
+#:schema https://fnox.jdx.dev/schema.json
+# Which secrets this repo needs, and where they live. References only, never values.
+# Docs: https://fnox.jdx.dev/providers/bitwarden.html
+#
+# Unlock once per terminal:  export BW_SESSION="$(bw unlock --raw)"
+# Then:                      mise run plan | mise run apply
+# When done:                 bw lock
+
+[providers.bitwarden]
+type = "bitwarden"
+
+[secrets]
+# Password field of the item: tofu@pve!tofu=<secret>
+PROXMOX_VE_API_TOKEN = { provider = "bitwarden", value = "proxmox tofu@pve" }
+# URI field of the same item: https://proxmox.<tailnet>.ts.net:8006/
+PROXMOX_VE_ENDPOINT = { provider = "bitwarden", value = "proxmox tofu@pve/uri" }

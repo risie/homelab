@@ -1,13 +1,38 @@
-# Tool versions and tasks for this repo. Install mise, then run `mise install`.
+# Tool versions and tasks for this repo. Run `mise install` once.
+# mise tasks get the pinned tools on PATH by themselves, so no shell activation is needed.
+#
+# Secrets come from Bitwarden through fnox (see fnox.toml), injected only into the tofu process.
+# Unlock once per terminal:  export BW_SESSION="$(bw unlock --raw)"
+# Then:                      mise run plan | mise run apply | mise run output
+# When done:                 bw lock
+
 [tools]
-opentofu = "1.12.5"
+opentofu = "1.13.12"
+fnox = "1.53.0"
+
+[tasks.check-session]
+description = "Fail fast if the Bitwarden vault isn't unlocked"
+run = '''
+if [ -z "${FNOX_BW_SESSION:-$BW_SESSION}" ]; then
+  echo 'Bitwarden is locked. Run: export BW_SESSION="$(bw unlock --raw)"' >&2
+  exit 1
+fi
+'''
+
+[tasks.init]
+description = "tofu init"
+run = "tofu -chdir=infrastructure init"
 
 [tasks.plan]
-description = "Load credentials from Bitwarden, then tofu plan"
-dir = "infrastructure"
-run = "bash -c 'source scripts/tofu-env.sh && tofu plan'"
+description = "tofu plan, with secrets from Bitwarden via fnox"
+depends = ["check-session"]
+run = "fnox exec -- tofu -chdir=infrastructure plan"
 
 [tasks.apply]
-description = "Load credentials from Bitwarden, then tofu apply"
-dir = "infrastructure"
-run = "bash -c 'source scripts/tofu-env.sh && tofu apply'"
+description = "tofu apply, with secrets from Bitwarden via fnox"
+depends = ["check-session"]
+run = "fnox exec -- tofu -chdir=infrastructure apply"
+
+[tasks.output]
+description = "tofu output"
+run = "tofu -chdir=infrastructure output"
