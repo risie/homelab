@@ -1,4 +1,3 @@
-# The only shapes this module builds. Callers pick a name; numbers live here, in one place.
 locals {
   sizes = {
     small  = { cores = 2, memory_mb = 2048 } # k8s lab nodes

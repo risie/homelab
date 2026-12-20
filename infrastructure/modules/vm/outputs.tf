@@ -8,7 +8,7 @@ output "name" {
   value       = proxmox_virtual_environment_vm.vm.name
 }
 
-output "mac_address" {
-  description = "MAC of the first NIC (for the DHCP reservation)"
-  value       = proxmox_virtual_environment_vm.vm.network_device[0].mac_address
+output "ipv4_address" {
+  description = "Static IPv4 address with prefix, derived from the VM ID"
+  value       = module.network.ipv4_address
 }

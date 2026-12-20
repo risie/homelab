@@ -10,20 +10,20 @@ variable "name" {
   }
 }
 
+variable "vm_id" {
+  description = "Proxmox VM ID, pinned. Also gives the VM its address: VM 201 => 10.10.0.201"
+  type        = number
+
+  validation {
+    condition     = var.vm_id >= 100 && var.vm_id <= 254
+    error_message = "vm_id must be 100 to 254: Proxmox reserves IDs below 100, and the ID must fit in the lab subnet."
+  }
+}
+
 variable "node_name" {
   description = "Proxmox node to run on"
   type        = string
-}
-
-variable "vm_id" {
-  description = "Fixed Proxmox VM ID. Pin it so the VM keeps its ID across rebuilds (null = next free ID)"
-  type        = number
-  default     = null
-
-  validation {
-    condition     = var.vm_id == null || (var.vm_id >= 100 && var.vm_id <= 999999999)
-    error_message = "vm_id must be 100 or higher (Proxmox reserves lower IDs)."
-  }
+  default     = "proxmox"
 }
 
 # ---- Size -----------------------------------------------------------------------------------
@@ -69,9 +69,10 @@ variable "datastore_id" {
 
 # ---- Image and access -----------------------------------------------------------------------
 
-variable "image_id" {
-  description = "Proxmox file ID of the cloud image to import, e.g. local:import/noble-...qcow2. Downloaded by the stack, not here, so many VMs can share one image"
+variable "image_file" {
+  description = "File name of the cloud image in local:import, downloaded by stacks/images. Bump it there and here; running VMs ignore the change"
   type        = string
+  default     = "noble-server-cloudimg-amd64-20261215.qcow2"
 }
 
 variable "username" {
@@ -80,13 +81,14 @@ variable "username" {
   default     = "ubuntu"
 }
 
-variable "ssh_public_key" {
-  description = "SSH public key for the login user (key-only login)"
+variable "ssh_public_key_file" {
+  description = "Path to the SSH public key for the login user (key-only login)"
   type        = string
+  default     = "~/.ssh/homelab_ed25519.pub"
 
   validation {
-    condition     = can(regex("^ssh-ed25519 ", trimspace(var.ssh_public_key)))
-    error_message = "ssh_public_key must be an ed25519 public key."
+    condition     = can(regex("^ssh-ed25519 ", file(pathexpand(var.ssh_public_key_file))))
+    error_message = "ssh_public_key_file must point to an ed25519 public key."
   }
 }
 
@@ -97,23 +99,6 @@ variable "agent_enabled" {
 }
 
 # ---- Network --------------------------------------------------------------------------------
-
-variable "bridge" {
-  description = "Proxmox bridge for the NIC"
-  type        = string
-  default     = "vmbr0"
-}
-
-variable "mac_address" {
-  description = "Fixed MAC, so a DHCP reservation gives the same IP after a rebuild (null = Proxmox picks a random one)"
-  type        = string
-  default     = null
-
-  validation {
-    condition     = var.mac_address == null || can(regex("^BC:24:11(:[0-9A-F]{2}){3}$", var.mac_address))
-    error_message = "mac_address must use Proxmox's prefix and upper case, e.g. BC:24:11:00:00:01."
-  }
-}
 
 variable "nic_firewall" {
   description = "Proxmox firewall on the NIC. Secure default; set false only with a reason"

@@ -1,5 +1,21 @@
-# One Ubuntu cloud-image VM. Everything that differs between VMs is a variable;
-# everything that should be the same everywhere (virtio, iothread, cloud-init from built-in fields) is fixed here.
+# One Ubuntu cloud-image VM on the lab network. Everything that differs between VMs is a variable
+# with a sensible default; everything that should be the same everywhere (virtio, iothread,
+# cloud-init from built-in fields, lab networking) is fixed here.
+
+# The live lab network (read from Proxmox) and this VM's address, derived from its VM ID.
+module "network" {
+  source = "../lab-network"
+  vm_id  = var.vm_id
+}
+
+# The image is owned by stacks/images. Look it up in Proxmox (reality), never in another stack's
+# state: the plan fails if it doesn't exist yet.
+data "proxmox_file" "image" {
+  node_name    = var.node_name
+  datastore_id = "local"
+  content_type = "import"
+  file_name    = var.image_file
+}
 
 resource "proxmox_virtual_environment_vm" "vm" {
   name       = var.name
@@ -19,16 +35,15 @@ resource "proxmox_virtual_environment_vm" "vm" {
   }
 
   network_device {
-    bridge      = var.bridge
-    model       = "virtio"
-    mac_address = var.mac_address
-    firewall    = var.nic_firewall
+    bridge   = module.network.vnet
+    model    = "virtio"
+    firewall = var.nic_firewall
   }
 
   # OS disk, imported from the cloud image (always disk[0], see ignore_changes below)
   disk {
     datastore_id = var.datastore_id
-    import_from  = var.image_id
+    import_from  = data.proxmox_file.image.id
     interface    = "virtio0"
     iothread     = true
     discard      = "on"
@@ -52,14 +67,17 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
   # Cloud-init from Proxmox's built-in fields only: no snippet, so no SSH from Tofu to the host.
   # Anything beyond user, key and network (packages, commands) belongs in the image.
+  # Static address on the lab network; the host routes and SNATs it out to the LAN.
+  # No dns block: Proxmox then copies the host's resolver settings into cloud-init.
   initialization {
     user_account {
       username = var.username
-      keys     = [trimspace(var.ssh_public_key)]
+      keys     = [trimspace(file(pathexpand(var.ssh_public_key_file)))]
     }
     ip_config {
       ipv4 {
-        address = "dhcp"
+        address = module.network.ipv4_address
+        gateway = module.network.gateway
       }
     }
   }
