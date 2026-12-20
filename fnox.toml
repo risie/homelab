@@ -3,8 +3,11 @@
 # Docs: https://fnox.jdx.dev/providers/bitwarden.html
 #
 # Unlock once per terminal:  export BW_SESSION="$(bw unlock --raw)"
-# Then:                      mise run plan | mise run apply
+# Then, in a stack folder:   mise run plan | mise run apply
 # When done:                 bw lock
+#
+# This file holds the default token. A stack that needs a different one has its own fnox.toml,
+# which overrides secrets by name (fnox merges fnox.toml files from the current folder upwards).
 
 [providers.bitwarden]
 type = "bitwarden"
