@@ -6,10 +6,6 @@ terraform {
       source  = "bpg/proxmox"
       version = "0.127.0"
     }
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.5"
-    }
     local = {
       source  = "hashicorp/local"
       version = "~> 2.8"

@@ -29,10 +29,8 @@ Homelab/
 ├── mise.toml                    # Pinned tools (OpenTofu, fnox) and tasks
 ├── fnox.toml                    # Secret references (Bitwarden), no values
 ├── infrastructure/              # OpenTofu → container host VM on Proxmox
-│   ├── main.tf
-│   ├── variables.tf
-│   ├── outputs.tf
-│   ├── providers.tf
+│   ├── modules/vm/              # Reusable Ubuntu cloud-image VM
+│   ├── stacks/container-host/   # The container host (own state, deletion-protected)
 ├── compose/                     # Docker Compose application stack
 │   ├── docker-compose.yaml
 │   ├── .env.example
@@ -61,7 +59,7 @@ From the repo root:
 ```bash
 mise install                              # once: OpenTofu and fnox, pinned in mise.toml
 export BW_SESSION="$(bw unlock --raw)"    # once per terminal
-mise run plan                             # or: mise run apply / mise run output
+mise run plan container-host              # or: mise run apply / output <stack>
 bw lock                                   # when done
 ```
 
@@ -71,11 +69,11 @@ Fallback when Tailscale is down: at home, temporarily set the item's URI to the 
 
 ```bash
 # 1. Provision container host
-cd infrastructure
-tofu init && tofu apply
+mise run init container-host    # once per stack
+mise run apply container-host   # the stack is always named
 
-# 2. SSH into the host
-ssh ubuntu@$(tofu output -raw container_host_ip)
+# 2. SSH into the host (address from the router's DHCP reservation, or its name)
+ssh ubuntu@<container-host>
 
 # 3. Copy compose files and create .env from example
 cd /opt/homelab
@@ -126,8 +124,8 @@ Single Ubuntu VM on Proxmox using OpenTofu, through the Proxmox API only. Cloud-
 ## IP Configuration
 
 The container host gets its address from DHCP. Reach it by name (Tailscale or local DNS), not by IP.
-After apply, `tofu output container_host_ipv4_addresses` shows what the guest agent reports.
-If a stable LAN address is needed, use a DHCP reservation on the router, not an address in code.
+The VM's MAC is pinned in code, so a DHCP reservation on the router gives it the same address after a rebuild.
+No addresses in code.
 
 ## Applications
 

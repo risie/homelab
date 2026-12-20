@@ -1,0 +1,14 @@
+output "vm_id" {
+  description = "Proxmox VM ID"
+  value       = proxmox_virtual_environment_vm.vm.vm_id
+}
+
+output "name" {
+  description = "VM name"
+  value       = proxmox_virtual_environment_vm.vm.name
+}
+
+output "mac_address" {
+  description = "MAC of the first NIC (for the DHCP reservation)"
+  value       = proxmox_virtual_environment_vm.vm.network_device[0].mac_address
+}

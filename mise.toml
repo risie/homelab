@@ -3,7 +3,8 @@
 #
 # Secrets come from Bitwarden through fnox (see fnox.toml), injected only into the tofu process.
 # Unlock once per terminal:  export BW_SESSION="$(bw unlock --raw)"
-# Then:                      mise run plan | mise run apply | mise run output
+# Then:                      mise run plan <stack> | mise run apply <stack> | mise run output <stack>
+#                            (stack = a folder in infrastructure/stacks/, always required)
 # When done:                 bw lock
 
 [tools]
@@ -20,19 +21,23 @@ fi
 '''
 
 [tasks.init]
+usage = 'arg "<stack>" help="Folder in infrastructure/stacks/"'
 description = "tofu init"
-run = "tofu -chdir=infrastructure init"
+run = "tofu -chdir=infrastructure/stacks/${usage_stack} init"
 
 [tasks.plan]
+usage = 'arg "<stack>" help="Folder in infrastructure/stacks/"'
 description = "tofu plan, with secrets from Bitwarden via fnox"
 depends = ["check-session"]
-run = "fnox exec -- tofu -chdir=infrastructure plan"
+run = "fnox exec -- tofu -chdir=infrastructure/stacks/${usage_stack} plan"
 
 [tasks.apply]
+usage = 'arg "<stack>" help="Folder in infrastructure/stacks/"'
 description = "tofu apply, with secrets from Bitwarden via fnox"
 depends = ["check-session"]
-run = "fnox exec -- tofu -chdir=infrastructure apply"
+run = "fnox exec -- tofu -chdir=infrastructure/stacks/${usage_stack} apply"
 
 [tasks.output]
+usage = 'arg "<stack>" help="Folder in infrastructure/stacks/"'
 description = "tofu output"
-run = "tofu -chdir=infrastructure output"
+run = "tofu -chdir=infrastructure/stacks/${usage_stack} output"
