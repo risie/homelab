@@ -10,12 +10,12 @@ resource "proxmox_virtual_environment_vm" "vm" {
   protection = var.protection
 
   cpu {
-    cores = var.cores
+    cores = local.size.cores
     type  = "host"
   }
 
   memory {
-    dedicated = var.memory_mb
+    dedicated = local.size.memory_mb
   }
 
   network_device {
