@@ -1,10 +1,14 @@
 # Tool versions and tasks for this repo. Run `mise install` once.
 # mise tasks get the pinned tools on PATH by themselves, so no shell activation is needed.
 #
-# Secrets come from Bitwarden through fnox (see fnox.toml), injected only into the tofu process.
+# Run the tofu tasks from inside a stack folder: they run where you stand.
+# Secrets come from Bitwarden through fnox, injected only into the tofu process. fnox reads the
+# fnox.toml files from the current folder upwards, so a stack with its own fnox.toml
+# (stacks/bootstrap) gets its own token, and every other stack gets the default from the repo root.
+#
 # Unlock once per terminal:  export BW_SESSION="$(bw unlock --raw)"
-# Then:                      mise run plan <stack> | mise run apply <stack> | mise run output <stack>
-#                            (stack = a folder in infrastructure/stacks/, always required)
+# Then, in a stack folder:   mise run init | validate | plan | apply   (extra flags are passed on: mise run apply -destroy)
+# Anywhere in the repo:      mise run fmt
 # When done:                 bw lock
 
 [tools]
@@ -21,23 +25,27 @@ fi
 '''
 
 [tasks.init]
-usage = 'arg "<stack>" help="Folder in infrastructure/stacks/"'
-description = "tofu init"
-run = "tofu -chdir=infrastructure/stacks/${usage_stack} init"
+description = "tofu init in the current stack folder"
+dir = "{{cwd}}"
+run = "tofu init"
+
+[tasks.validate]
+description = "tofu validate in the current folder (stack or module; no secrets needed, run init first)"
+dir = "{{cwd}}"
+run = "tofu validate"
 
 [tasks.plan]
-usage = 'arg "<stack>" help="Folder in infrastructure/stacks/"'
-description = "tofu plan, with secrets from Bitwarden via fnox"
+description = "tofu plan in the current stack folder, with its secrets from fnox"
+dir = "{{cwd}}"
 depends = ["check-session"]
-run = "fnox exec -- tofu -chdir=infrastructure/stacks/${usage_stack} plan"
+run = "fnox exec -- tofu plan"
 
 [tasks.apply]
-usage = 'arg "<stack>" help="Folder in infrastructure/stacks/"'
-description = "tofu apply, with secrets from Bitwarden via fnox"
+description = "tofu apply in the current stack folder, with its secrets from fnox"
+dir = "{{cwd}}"
 depends = ["check-session"]
-run = "fnox exec -- tofu -chdir=infrastructure/stacks/${usage_stack} apply"
+run = "fnox exec -- tofu apply"
 
-[tasks.output]
-usage = 'arg "<stack>" help="Folder in infrastructure/stacks/"'
-description = "tofu output"
-run = "tofu -chdir=infrastructure/stacks/${usage_stack} output"
+[tasks.fmt]
+description = "tofu fmt for all of infrastructure/ (stacks and modules)"
+run = "tofu fmt -recursive infrastructure"
