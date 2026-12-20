@@ -35,7 +35,7 @@ module "container_host" {
   nic_firewall = false
 
   # Set false to power it off and free 6 GB for the k8s lab. The VM and its disks are kept.
-  started = true
+  started = false
 
   # Long-lived: Proxmox refuses to delete it until this is turned off.
   protection = true
