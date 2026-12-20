@@ -9,7 +9,6 @@ terraform {
   }
 }
 
-# Endpoint and API token come from PROXMOX_VE_ENDPOINT and PROXMOX_VE_API_TOKEN (injected by fnox, see fnox.toml).
 provider "proxmox" {
   insecure = true
 }

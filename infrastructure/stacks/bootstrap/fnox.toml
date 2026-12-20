@@ -1,8 +1,3 @@
 #:schema https://fnox.jdx.dev/schema.json
-# The bootstrap stack uses its own, more privileged token (SDN now, later roles and tokens).
-# Overrides PROXMOX_VE_API_TOKEN from the repo root's fnox.toml; the provider and endpoint come from there.
-# Check with: cd infrastructure/stacks/bootstrap && fnox list --sources
-
 [secrets]
-# Password field of the item: tofu-bootstrap@pve!tofu=<secret>
 PROXMOX_VE_API_TOKEN = { provider = "bitwarden", value = "proxmox tofu-bootstrap@pve" }
