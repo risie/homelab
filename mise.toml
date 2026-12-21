@@ -3,6 +3,7 @@ opentofu = "1.13.12"
 fnox = "1.53.0"
 prek = "0.6.1"
 betterleaks = "2.0.3"
+zizmor = "1.33.1"
 
 [tasks.check-session]
 description = "Fail fast if the Bitwarden vault isn't unlocked"
