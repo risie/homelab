@@ -1,6 +1,8 @@
 [tools]
 opentofu = "1.13.12"
 fnox = "1.53.0"
+prek = "0.6.1"
+betterleaks = "2.0.3"
 
 [tasks.check-session]
 description = "Fail fast if the Bitwarden vault isn't unlocked"
@@ -36,3 +38,19 @@ run = "fnox exec -- tofu apply"
 [tasks.fmt]
 description = "tofu fmt for all of infrastructure/ (stacks and modules)"
 run = "tofu fmt -recursive infrastructure"
+
+[tasks.hooks]
+description = "Install the git pre-commit hook (once per clone). The hook runs the pre-commit task below"
+run = "mise generate git-pre-commit --write --task=pre-commit"
+
+[tasks.pre-commit]
+description = "Run the hooks on staged files, with mise's pinned tools on PATH"
+run = "prek run"
+
+[tasks.lint]
+description = "Run every hook on every file"
+run = "prek run --all-files"
+
+[tasks.leaks]
+description = "Scan the whole git history for secrets"
+run = "betterleaks git --redact --config .betterleaks.toml ."

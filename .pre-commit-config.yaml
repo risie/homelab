@@ -1,0 +1,24 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      - id: check-yaml
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  - repo: https://github.com/betterleaks/betterleaks
+    rev: bc75d2b1c15aa90276023ec7fd4c61ef5853af76 # v2.0.3
+    hooks:
+      - id: betterleaks-system # uses the betterleaks pinned in mise.toml
+        args: [--config, .betterleaks.toml]
+
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: 52c56ec8f239981bed34adb0ef9bfc07d80639df # v1.110.0
+    hooks:
+      - id: terraform_fmt
+        args: [--hook-config=--tf-path=tofu]
+      - id: terraform_validate
+        args: [--hook-config=--tf-path=tofu]

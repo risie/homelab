@@ -1,0 +1,12 @@
+# ACCEPT-001  2026-12-21: dummy Grafana password in a helm example from the old homelab. The service no longer exists and the value is not reused anywhere.
+# ACCEPT-002  2026-12-21: dummy Forgejo database password in the old container-host compose file. The service no longer exists, the value is not reused, and the file now reads it from an environment variable.
+# ACCEPT-003  2026-12-21: default Packer SSH password (the distro name) in the old Ubuntu ISO build. The images folder is gone and no VM or template built from it is still running.
+filter = '''
+false
+|| (attributes["git.sha"] == "ff53644015231aaab781e22a8a65d2bc43ca8bd2" && attributes["path"] == "ROADMAP.md")
+|| (attributes["git.sha"] == "3208afb7861fd855940cb9283fbce330c6ae8b5b" && attributes["path"] == "infrastructure/compose/docker-compose.yaml")
+|| (attributes["git.sha"] == "685cff878dda10b56fd29e78c596bc2db7ca5514" && attributes["path"] == "images/ubuntu.pkr.hcl")
+'''
+
+[extend]
+useDefault = true
