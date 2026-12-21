@@ -65,3 +65,4 @@ id_rsa*
 # Backup files
 *.bak
 *.backup
+modules/**/.terraform.lock.hcl
