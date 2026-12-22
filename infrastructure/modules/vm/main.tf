@@ -4,8 +4,9 @@
 
 # The live lab network (read from Proxmox) and this VM's address, derived from its VM ID.
 module "network" {
-  source = "../lab-network"
-  vm_id  = var.vm_id
+  source    = "../lab-network"
+  vm_id     = var.vm_id
+  node_name = var.node_name
 }
 
 # The image is owned by stacks/images. Look it up in Proxmox (reality), never in another stack's
@@ -68,7 +69,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
   # Cloud-init from Proxmox's built-in fields only: no snippet, so no SSH from Tofu to the host.
   # Anything beyond user, key and network (packages, commands) belongs in the image.
   # Static address on the lab network; the host routes and SNATs it out to the LAN.
-  # No dns block: Proxmox then copies the host's resolver settings into cloud-init.
+  # DNS comes from the bootstrap stack's host settings, looked up by lab-network.
   initialization {
     user_account {
       username = var.username
@@ -79,6 +80,10 @@ resource "proxmox_virtual_environment_vm" "vm" {
         address = module.network.ipv4_address
         gateway = module.network.gateway
       }
+    }
+    dns {
+      domain  = module.network.dns_domain
+      servers = module.network.dns_servers
     }
   }
 

@@ -18,6 +18,16 @@ output "gateway" {
   value       = data.proxmox_sdn_subnet.lab.gateway
 }
 
+output "dns_domain" {
+  description = "Search domain, owned by the bootstrap stack (host DNS settings)"
+  value       = data.proxmox_virtual_environment_dns.host.domain
+}
+
+output "dns_servers" {
+  description = "DNS servers, owned by the bootstrap stack (host DNS settings)"
+  value       = data.proxmox_virtual_environment_dns.host.servers
+}
+
 # A VM's address is derived from its Proxmox VM ID: VM 201 => 10.10.0.201/24.
 # VM IDs are unique in Proxmox, so two VMs can never get the same address.
 output "ipv4_address" {

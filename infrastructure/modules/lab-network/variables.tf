@@ -3,3 +3,9 @@ variable "vm_id" {
   type        = number
   default     = null
 }
+
+variable "node_name" {
+  description = "Proxmox node whose DNS settings the lab uses"
+  type        = string
+  default     = "proxmox"
+}

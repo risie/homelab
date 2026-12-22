@@ -11,3 +11,7 @@ data "proxmox_sdn_subnet" "lab" {
   vnet = data.proxmox_sdn_vnet.lab.id
   cidr = local.cidr
 }
+
+data "proxmox_virtual_environment_dns" "host" {
+  node_name = var.node_name
+}
