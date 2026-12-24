@@ -1,140 +1,29 @@
-# Home Lab
+# Homelab
 
-Welcome to my home lab project. The goal of this project is to create an environment for learning with minimal setup.
-To start with, the setup will be intentionally simple. My hope is to reach a point where I feel the need for a better
-solution and grow into more advanced tools and services. But sooner than later this will be properly over-engineered anyway.
+Infrastructure as code for my Proxmox homelab, where I practise platform security engineering.
 
-## Table of Contents
+## Usage
 
-- [Project Structure](#project-structure)
-- [Setup](#setup)
-- [K3s Cluster Infrastructure](#k3s-cluster-infrastructure)
-- [Observability](#observability)
-
-## MVP iteration 1
-
-- Setup the simplest possible environment.
-- No need for persistance. This is run on demand.
-- Run a simple application.
-
-## MVP iteration 2
-
-- Setup logging and monitoring for containers.
-
-## MVP iteration 3
-
-- Setup K3s cluster on Proxmox with OpenTofu
-- Deploy applications to Kubernetes cluster
-
-## Project Structure
-
-The project directory is structured as follows:
-
-```markdown
-Homelab/
-├── .gitignore
-├── README.md
-├── dummy-app/
-│   ├── Dockerfile
-│   ├── go.mod
-│   └── main.go
-├── infrastructure/
-│   ├── README.md
-│   ├── main.tf
-│   ├── variables.tf
-│   ├── outputs.tf
-│   ├── terraform.tfvars.example
-│   ├── quick-start.sh
-│   ├── upload-snippets.sh
-│   └── cloud-init/
-│       ├── k3s-server-user.yml
-│       └── k3s-agent-user.yml
-├── observability/
-│   ├── alloy/
-│   │   └── config.alloy
-│   ├── docker-compose.yaml
-│   └── grafana/
-│       └── provisioning/
-│           └── datasources/
-│               └── datasource.yaml
-```
-
-## Setup
-
-The first iteration of the home lab will be running locally and will not use any additional hardware.
-I will however use virtualization of some form to start with.
-
-- *No setup required.*
-
-## Building and Running an app inside a Container
-
-This is the first test where I just deploy a simple Go application inside a Docker container.
-
-### Steps to Build and Run the Docker Image
-
-1. **Build the Docker image**:
-
-    ```sh
-    docker build -t dummy-app -f ./dummy-app/Dockerfile ./dummy-app
-    ```
-
-2. **Run the Docker container**:
-
-    ```sh
-    docker run -p 8080:8080 dummy-app
-    ```
-
-## K3s Cluster Infrastructure
-
-A production-ready K3s cluster setup on Proxmox using OpenTofu. This solves the common "cloud-init too large" error by using minimal cloud-init configurations stored as Proxmox snippets.
-
-### Features
-
-- **4-node K3s cluster** (1 server + 3 agents)
-- **Smart cloud-init approach** - avoids the 4KB size limit
-- **Automated deployment** with OpenTofu/Terraform
-- **Static IP configuration** for all nodes
-- **Secure token generation** for cluster authentication
-
-### Quick Start
+You need [mise](https://mise.jdx.dev) and the [Bitwarden CLI](https://bitwarden.com/help/cli/). mise installs every other tool at a pinned version.
 
 ```bash
-cd infrastructure
+mise install      # once: install the tools
+mise run hooks    # once: install the git pre-commit hook
 
-# Interactive setup wizard
-./quick-start.sh
-
-# Or manual setup
-cp terraform.tfvars.example terraform.tfvars
-# Edit terraform.tfvars with your values
-
-# Upload cloud-init snippets to Proxmox
-./upload-snippets.sh -h <proxmox-host-ip>
-
-# Deploy the cluster
-tofu init
-tofu apply
+export BW_SESSION="$(bw unlock --raw)"    # once per terminal
+cd infrastructure/stacks/<stack>
+mise run init     # once per stack
+mise run plan
+mise run apply
 ```
 
-### What Makes This Smart?
+`mise tasks` lists the rest. The API users, roles and tokens in Proxmox are created by hand.
 
-1. **Solves the "too large" problem** - Minimal cloud-init (under 4KB) stored as Proxmox snippets
-2. **Proper orchestration** - Server installs first, then agents join automatically
-3. **No manual steps** - Everything automated from VM creation to K3s installation
-4. **Production-ready** - Swap disabled, kubeconfig accessible, traefik disabled for custom ingress
+## How it is built
 
-For detailed documentation, see [infrastructure/README.md](infrastructure/README.md)
-
-## Observability
-
-The observability stack used is Prometheus, Loki, Allow and Grafana.
-
-**Make sure the Docker daemon is running**
-
-Run the following command to start the observability stack:
-
-```bash
-docker compose -f ./observability/docker-compose.yaml up -d
-```
-
-Log in to grafana on port 3000 with password `admin` and user `admin`. If other docker continers are running, this stack will include those as well.
+- **Stacks and modules.** A stack is something that runs, with its own state, so a mistake in one can't reach another. A module is a reusable part with secure defaults.
+- **Owners declare, consumers look up.** One stack owns each shared object, such as the lab network. Others read it from Proxmox, never from another stack's state.
+- **Least privilege.** Daily work uses a narrow API token. The `bootstrap` stack changes networking and host settings, so it has its own.
+- **Secrets stay in Bitwarden.** [fnox](https://fnox.jdx.dev) passes them to OpenTofu only while it runs. State is local and never committed.
+- **Private lab network.** VMs sit on their own subnet behind the host. A VM's address comes from its ID: VM 201 is `10.10.0.201`.
+- **Checked twice.** The same lint and secret scans run before each commit and in CI. Tools and actions are pinned, and Renovate proposes updates.
