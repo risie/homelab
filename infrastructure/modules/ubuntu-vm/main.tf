@@ -73,7 +73,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
   initialization {
     user_account {
       username = var.username
-      keys     = [trimspace(file(pathexpand(var.ssh_public_key_file)))]
+      keys     = [trimspace(var.ssh_public_key)]
     }
     ip_config {
       ipv4 {

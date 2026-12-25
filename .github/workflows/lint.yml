@@ -26,8 +26,5 @@ jobs:
           version: ${{ env.MISE_VERSION }}
 
       - run: mise run lint
-        env:
-          # TODO: modules/ubuntu-vm reads the SSH key from ~/.ssh, which CI doesn't have. Remove once the key is passed as a value.
-          SKIP: terraform_validate
 
       - run: mise run leaks

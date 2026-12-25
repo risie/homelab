@@ -81,14 +81,13 @@ variable "username" {
   default     = "ubuntu"
 }
 
-variable "ssh_public_key_file" {
-  description = "Path to the SSH public key for the login user (key-only login)"
+variable "ssh_public_key" {
+  description = "SSH public key for the login user, e.g. \"ssh-ed25519 AAAA...\" (key-only login)"
   type        = string
-  default     = "~/.ssh/homelab_ed25519.pub"
 
   validation {
-    condition     = can(regex("^ssh-ed25519 ", file(pathexpand(var.ssh_public_key_file))))
-    error_message = "ssh_public_key_file must point to an ed25519 public key."
+    condition     = startswith(var.ssh_public_key, "ssh-ed25519 ")
+    error_message = "ssh_public_key must be an ed25519 public key."
   }
 }
 
