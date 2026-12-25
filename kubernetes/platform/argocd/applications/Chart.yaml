@@ -1,0 +1,7 @@
+apiVersion: v2
+name: applications
+version: 0.0.0 # unused, and OpenTofu fails if it changes
+dependencies:
+  - name: argocd-apps
+    version: 2.0.10
+    repository: https://argoproj.github.io/argo-helm

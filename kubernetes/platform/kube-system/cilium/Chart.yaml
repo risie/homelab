@@ -1,0 +1,7 @@
+apiVersion: v2
+name: cilium
+version: 0.0.0 # unused, and OpenTofu fails if it changes
+dependencies:
+  - name: cilium
+    version: 1.20.6
+    repository: https://helm.cilium.io

@@ -1,0 +1,35 @@
+# Settings from the Talos guide for Cilium: https://docs.siderolabs.com/kubernetes-guides/cni/deploying-cilium
+cilium:
+  # Pod addresses come from Kubernetes. Cilium's own default range overlaps with the lab network.
+  ipam:
+    mode: kubernetes
+
+  # Cilium does kube-proxy's job, and reaches the API through Talos's local proxy on every node.
+  kubeProxyReplacement: true
+  k8sServiceHost: localhost
+  k8sServicePort: 7445
+
+  # Talos has already mounted this.
+  cgroup:
+    autoMount:
+      enabled: false
+    hostRoot: /sys/fs/cgroup
+
+  # The chart's defaults without SYS_MODULE: Talos doesn't let containers load kernel modules.
+  securityContext:
+    capabilities:
+      ciliumAgent: [CHOWN, KILL, NET_ADMIN, NET_RAW, IPC_LOCK, SYS_ADMIN, SYS_RESOURCE, DAC_OVERRIDE, FOWNER, SETGID, SETUID, SYSLOG]
+      cleanCiliumState: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
+
+  # One node has room for one.
+  operator:
+    replicas: 1
+
+  # Shows which connections are allowed and dropped.
+  hubble:
+    relay:
+      enabled: true
+    # A job in the cluster makes the certificates. Helm would make new ones every time Argo CD compares with git.
+    tls:
+      auto:
+        method: cronJob

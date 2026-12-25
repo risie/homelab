@@ -1,0 +1,12 @@
+argo-cd:
+  # Pods only accept the traffic Argo CD itself needs.
+  global:
+    networkPolicy:
+      create: true
+      defaultDenyIngress: true
+
+  # Not needed until there is single sign-on and somewhere to send messages.
+  dex:
+    enabled: false
+  notifications:
+    enabled: false

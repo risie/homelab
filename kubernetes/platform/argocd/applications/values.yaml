@@ -1,0 +1,48 @@
+argocd-apps:
+  projects:
+    platform:
+      namespace: argocd
+      description: What the cluster itself needs, with full access to it
+      sourceRepos:
+        - https://github.com/risie/homelab
+      destinations:
+        - server: https://kubernetes.default.svc
+          namespace: "*"
+      clusterResourceWhitelist:
+        - group: "*"
+          kind: "*"
+
+  applicationsets:
+    # Every folder kubernetes/platform/<namespace>/<name> becomes an application.
+    platform:
+      namespace: argocd
+      goTemplate: true
+      goTemplateOptions: [missingkey=error]
+      generators:
+        - git:
+            repoURL: https://github.com/risie/homelab
+            revision: main
+            directories:
+              - path: kubernetes/platform/*/*
+      syncPolicy:
+        # Removing a folder by mistake must not remove the network.
+        preserveResourcesOnDeletion: true
+      template:
+        metadata:
+          name: "{{ .path.basename }}"
+        spec:
+          project: platform
+          source:
+            repoURL: https://github.com/risie/homelab
+            targetRevision: main
+            path: "{{ .path.path }}"
+          destination:
+            server: https://kubernetes.default.svc
+            namespace: "{{ index .path.segments 2 }}"
+          syncPolicy:
+            automated:
+              prune: true
+              selfHeal: true
+            syncOptions:
+              - CreateNamespace=true
+              - ServerSideApply=true
