@@ -4,41 +4,14 @@ fnox = "1.53.0"
 prek = "0.6.1"
 betterleaks = "2.0.3"
 zizmor = "1.33.1"
+talosctl = "1.14.9"
+kubectl = "1.36.8"
 
-[tasks.check-session]
-description = "Fail fast if the Bitwarden vault isn't unlocked"
-run = '''
-if [ -z "${FNOX_BW_SESSION:-$BW_SESSION}" ]; then
-  echo 'Bitwarden is locked. Run: export BW_SESSION="$(bw unlock --raw)"' >&2
-  exit 1
-fi
-'''
-
-[tasks.init]
-description = "tofu init in the current stack folder"
-dir = "{{cwd}}"
-run = "tofu init"
-
-[tasks.validate]
-description = "tofu validate in the current folder (stack or module; no secrets needed, run init first)"
-dir = "{{cwd}}"
-run = "tofu validate"
-
-[tasks.plan]
-description = "tofu plan in the current stack folder, with its secrets from fnox"
-dir = "{{cwd}}"
-depends = ["check-session"]
-run = "fnox exec -- tofu plan"
-
-[tasks.apply]
-description = "tofu apply in the current stack folder, with its secrets from fnox"
-dir = "{{cwd}}"
-depends = ["check-session"]
-run = "fnox exec -- tofu apply"
-
-[tasks.fmt]
-description = "tofu fmt for all of infrastructure/ (stacks and modules)"
-run = "tofu fmt -recursive infrastructure"
+# Cluster access stays in this repo's git-ignored .local folder, not in the home folder.
+[env]
+KUBECONFIG = "{{config_root}}/.local/kubeconfig"
+TALOSCONFIG = "{{config_root}}/.local/talosconfig"
+KUBECACHEDIR = "{{config_root}}/.local/cache"
 
 [tasks.hooks]
 description = "Install the git pre-commit hook (once per clone). The hook runs the pre-commit task below"

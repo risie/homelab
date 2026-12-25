@@ -1,0 +1,2 @@
+# Cluster credentials and local tool files. Never commit these.
+/.local/

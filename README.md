@@ -4,7 +4,7 @@ Infrastructure as code for my Proxmox homelab, where I practise platform securit
 
 ## Usage
 
-You need [mise](https://mise.jdx.dev) and the [Bitwarden CLI](https://bitwarden.com/help/cli/). mise installs every other tool at a pinned version.
+You need [mise](https://mise.jdx.dev), [activated in your shell](https://mise.jdx.dev/getting-started.html), and the [Bitwarden CLI](https://bitwarden.com/help/cli/). mise puts every other tool on your path at a pinned version, but only inside this repo.
 
 ```bash
 mise install      # once: install the tools
@@ -12,12 +12,12 @@ mise run hooks    # once: install the git pre-commit hook
 
 export BW_SESSION="$(bw unlock --raw)"    # once per terminal
 cd infrastructure/stacks/<stack>
-mise run init     # once per stack
-mise run plan
-mise run apply
+tofu init                  # once per stack
+fnox exec -- tofu plan     # fnox adds the secrets, for this command only
+fnox exec -- tofu apply
 ```
 
-`mise tasks` lists the rest. The API users, roles and tokens in Proxmox are created by hand.
+`talosctl` and `kubectl` read their credentials from `.local/`, which git ignores. The API users, roles and tokens in Proxmox are created by hand.
 
 ## How it is built
 
