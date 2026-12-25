@@ -1,4 +1,10 @@
 output "nodes" {
   description = "Node name => IPv4 address, without prefix"
-  value       = { for name, network in module.network : name => split("/", network.ipv4_address)[0] }
+  value       = local.node_ips
+}
+
+output "talosconfig" {
+  description = "Admin credentials for talosctl"
+  value       = data.talos_client_configuration.admin.talos_config
+  sensitive   = true
 }

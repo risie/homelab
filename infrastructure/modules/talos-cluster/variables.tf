@@ -1,3 +1,26 @@
+variable "name" {
+  description = "Cluster name"
+  type        = string
+}
+
+variable "api_vip" {
+  description = "Address of the Kubernetes API, shared by the nodes. Reserved in modules/lab-network"
+  type        = string
+}
+
+variable "image" {
+  description = "Talos to run, from modules/talos-image: the disk for a node's first boot and the installer. A new version upgrades the nodes"
+  type = object({
+    id        = string
+    installer = string
+  })
+}
+
+variable "kubernetes_version" {
+  description = "Kubernetes version, e.g. v1.36.8. Changing it upgrades the cluster"
+  type        = string
+}
+
 variable "nodes" {
   description = "Node name => VM ID (201 gives 10.10.0.201) and the Proxmox node it runs on. Every node is a control plane that also runs workloads"
   type = map(object({
@@ -11,17 +34,6 @@ variable "nodes" {
   }
 }
 
-variable "image_file" {
-  description = "File name of the Talos image in local:import, downloaded by stacks/images"
-  type        = string
-}
-
-variable "cores" {
-  description = "CPU cores per node"
-  type        = number
-  default     = 4
-}
-
 variable "memory_mb" {
   description = "Memory per node in MB. Talos recommends at least 4096 for a control plane"
   type        = number
@@ -31,21 +43,4 @@ variable "memory_mb" {
     condition     = var.memory_mb >= 2048
     error_message = "A Talos control plane needs at least 2048 MB."
   }
-}
-
-variable "disk_gb" {
-  description = "System disk per node in GB"
-  type        = number
-  default     = 100
-
-  validation {
-    condition     = var.disk_gb >= 10
-    error_message = "Talos needs at least 10 GB."
-  }
-}
-
-variable "datastore_id" {
-  description = "Proxmox storage for the VM disks"
-  type        = string
-  default     = "local-lvm"
 }

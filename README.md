@@ -10,10 +10,10 @@ You need [mise](https://mise.jdx.dev), [activated in your shell](https://mise.jd
 mise install      # once: install the tools
 mise run hooks    # once: install the git pre-commit hook
 
-export BW_SESSION="$(bw unlock --raw)"    # once per terminal
+unlock                     # once per terminal: open Bitwarden
 cd infrastructure/stacks/<stack>
-tofu init                  # once per stack
-fnox exec -- tofu plan     # fnox adds the secrets, for this command only
+fnox exec -- tofu init     # once per stack. fnox adds the secrets, for this command only
+fnox exec -- tofu plan
 fnox exec -- tofu apply
 ```
 
@@ -24,6 +24,6 @@ fnox exec -- tofu apply
 - **Stacks and modules.** A stack is something that runs, with its own state, so a mistake in one can't reach another. A module is a reusable part with secure defaults.
 - **Owners declare, consumers look up.** One stack owns each shared object, such as the lab network. Others read it from Proxmox, never from another stack's state.
 - **Least privilege.** Daily work uses a narrow API token. The `bootstrap` stack changes networking and host settings, so it has its own.
-- **Secrets stay in Bitwarden.** [fnox](https://fnox.jdx.dev) passes them to OpenTofu only while it runs. State is local and never committed.
+- **Secrets stay in Bitwarden.** [fnox](https://fnox.jdx.dev) passes them to OpenTofu only while it runs. State is local and never committed, and encrypted where it holds cluster keys.
 - **Private lab network.** VMs sit on their own subnet behind the host. A VM's address comes from its ID: VM 201 is `10.10.0.201`.
 - **Checked twice.** The same lint and secret scans run before each commit and in CI. Tools and actions are pinned, and Renovate proposes updates.

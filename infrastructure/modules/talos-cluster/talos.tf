@@ -1,0 +1,82 @@
+locals {
+  node_ips = { for name, network in module.network : name => split("/", network.ipv4_address)[0] }
+
+  # etcd is started once, on one node. The others join it.
+  bootstrap_ip = local.node_ips[sort(keys(var.nodes))[0]]
+
+  cluster_endpoint = "https://${var.api_vip}:6443"
+
+  # The config format the patches below are written for, not the version the nodes run.
+  config_version = "v1.14.9"
+
+  # Only what differs from the Talos defaults, which already bring Pod Security,
+  # encryption of Kubernetes Secrets in etcd and audit logging.
+  config_patches = [for patch in [
+    # One address for the Kubernetes API that moves between the nodes.
+    { kind = "LinkAliasConfig", name = "lan", selector = { match = "link.driver == \"virtio_net\"" } },
+    { kind = "Layer2VIPConfig", name = var.api_vip, link = "lan" },
+
+    # Control planes also run workloads.
+    { kind = "KubeNodeConfig", taints = { "node-role.kubernetes.io/control-plane" = { "$patch" = "delete" } } },
+
+    # Cilium replaces both.
+    { kind = "KubeFlannelCNIConfig", "$patch" = "delete" },
+    { kind = "KubeProxyConfig", enabled = false },
+  ] : yamlencode(merge({ apiVersion = "v1alpha1" }, patch))]
+}
+
+# The cluster's root keys. They live in the state, so the state must be encrypted.
+resource "talos_machine_secrets" "this" {
+  talos_version = local.config_version
+
+  lifecycle {
+    # New keys would lock us out of the running cluster.
+    prevent_destroy = true
+  }
+}
+
+# Ephemeral: the full machine config holds the root keys, so it never reaches the state or a plan file.
+ephemeral "talos_machine_configuration" "node" {
+  cluster_name       = var.name
+  cluster_endpoint   = local.cluster_endpoint
+  machine_type       = "controlplane"
+  machine_secrets    = talos_machine_secrets.this.machine_secrets
+  talos_version      = local.config_version
+  kubernetes_version = var.kubernetes_version
+  config_patches     = local.config_patches
+}
+
+resource "talos_machine" "node" {
+  for_each = var.nodes
+
+  node                            = local.node_ips[each.key]
+  image                           = var.image.installer
+  drain_on_upgrade                = false # one node: there is nowhere to move the pods
+  machine_configuration_wo        = ephemeral.talos_machine_configuration.node.machine_configuration
+  ignore_kubernetes_upgrade_drift = true
+
+  # Not the write-only variant: with it the provider can't read the node, so it can't detect drift.
+  client_configuration = talos_machine_secrets.this.client_configuration
+
+  lifecycle {
+    # A new VM starts empty and needs its config again.
+    replace_triggered_by = [proxmox_virtual_environment_vm.node[each.key].id]
+  }
+}
+
+# Starts etcd, then owns Kubernetes upgrades.
+resource "talos_cluster" "this" {
+  node                 = local.bootstrap_ip
+  control_plane_nodes  = values(local.node_ips)
+  client_configuration = talos_machine_secrets.this.client_configuration
+  kubernetes_version   = var.kubernetes_version
+
+  depends_on = [talos_machine.node]
+}
+
+data "talos_client_configuration" "admin" {
+  cluster_name         = var.name
+  client_configuration = talos_machine_secrets.this.client_configuration
+  endpoints            = values(local.node_ips)
+  nodes                = values(local.node_ips)
+}

@@ -1,0 +1,14 @@
+locals {
+  # The Image Factory build, identified by its content. This one is plain Talos without extensions.
+  schematic = "376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba"
+}
+
+resource "proxmox_download_file" "this" {
+  content_type       = "import"
+  datastore_id       = "local"
+  node_name          = var.node_name
+  url                = "https://factory.talos.dev/image/${local.schematic}/${var.talos_version}/nocloud-amd64.qcow2"
+  file_name          = "talos-${var.talos_version}-nocloud-amd64.qcow2"
+  checksum           = var.sha256
+  checksum_algorithm = "sha256"
+}

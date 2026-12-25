@@ -13,6 +13,13 @@ KUBECONFIG = "{{config_root}}/.local/kubeconfig"
 TALOSCONFIG = "{{config_root}}/.local/talosconfig"
 KUBECACHEDIR = "{{config_root}}/.local/cache"
 
+# fnox reads secrets from Bitwarden, which has to be unlocked once per terminal.
+[shell_alias]
+unlock = 'export BW_SESSION="$(bw unlock --raw)" && bw sync'
+
+[hooks]
+enter = '[ -n "$BW_SESSION" ] || echo "Bitwarden is locked. Run: unlock"'
+
 [tasks.hooks]
 description = "Install the git pre-commit hook (once per clone). The hook runs the pre-commit task below"
 run = "mise generate git-pre-commit --write --task=pre-commit"

@@ -39,3 +39,8 @@ output "ipv4_address" {
     error_message = "This VM ID doesn't fit in the lab subnet (${local.cidr}). Use a VM ID from 100 to 254."
   }
 }
+
+output "api_ips" {
+  description = "Cluster name => address of its Kubernetes API"
+  value       = local.api_ips
+}

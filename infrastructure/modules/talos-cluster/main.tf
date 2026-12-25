@@ -1,3 +1,7 @@
+locals {
+  datastore_id = "local-lvm"
+}
+
 # Each node's address on the lab network, derived from its VM ID.
 module "network" {
   source   = "../lab-network"
@@ -5,16 +9,6 @@ module "network" {
 
   vm_id     = each.value.vm_id
   node_name = each.value.proxmox_node
-}
-
-# The image is owned by stacks/images and must exist on every Proxmox node that runs a Talos node.
-data "proxmox_file" "image" {
-  for_each = var.nodes
-
-  node_name    = each.value.proxmox_node
-  datastore_id = "local"
-  content_type = "import"
-  file_name    = var.image_file
 }
 
 # VM settings follow the Talos guide for Proxmox: UEFI, q35, VirtIO SCSI (not "single"), no ballooning.
@@ -34,7 +28,7 @@ resource "proxmox_virtual_environment_vm" "node" {
   }
 
   cpu {
-    cores = var.cores
+    cores = 4
     type  = "host"
   }
 
@@ -49,22 +43,22 @@ resource "proxmox_virtual_environment_vm" "node" {
   }
 
   efi_disk {
-    datastore_id      = var.datastore_id
+    datastore_id      = local.datastore_id
     type              = "4m"
     pre_enrolled_keys = false
   }
 
   disk {
-    datastore_id = var.datastore_id
-    import_from  = data.proxmox_file.image[each.key].id
+    datastore_id = local.datastore_id
+    import_from  = var.image.id
     interface    = "scsi0"
     discard      = "on"
-    size         = var.disk_gb
+    size         = 100
   }
 
   # Only the network: Talos has no users, and gets the rest of its config over its API.
   initialization {
-    datastore_id = var.datastore_id
+    datastore_id = local.datastore_id
 
     ip_config {
       ipv4 {
