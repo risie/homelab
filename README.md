@@ -17,10 +17,13 @@ fnox exec -- tofu plan
 fnox exec -- tofu apply
 ```
 
-To rebuild the cluster from nothing, replace its VM. The cluster keys stay the same, so your credentials keep working, but everything stored in the cluster is lost:
+The cluster can be thrown away and built again at any time. Everything in it is lost, and it gets new keys, so fetch the logins again:
 
 ```bash
-fnox exec -- tofu apply -replace='module.cluster.proxmox_virtual_environment_vm.node["platform-1"]'
+fnox exec -- tofu destroy -suppress-forget-errors
+fnox exec -- tofu apply
+fnox exec -- tofu output -raw talosconfig > "$TALOSCONFIG"
+talosctl kubeconfig --force "$KUBECONFIG"
 ```
 
 `talosctl` and `kubectl` read their credentials from `.local/`, which git ignores. The API users, roles and tokens in Proxmox are created by hand.
@@ -34,4 +37,4 @@ fnox exec -- tofu apply -replace='module.cluster.proxmox_virtual_environment_vm.
 - **Secrets stay in Bitwarden.** [fnox](https://fnox.jdx.dev) passes them to OpenTofu only while it runs. State is local and never committed, and encrypted where it holds cluster keys.
 - **Private lab network.** VMs sit on their own subnet behind the host. A VM's address comes from its ID: VM 201 is `10.10.0.201`.
 - **Security rules are written down.** [policy/README.md](policy/README.md) lists the rules, why they exist and what enforces them.
-- **Checked twice.** The same lint and secret scans run before each commit and in CI. Tools and actions are pinned, and Renovate proposes updates.
+- **Checked twice.** The same lint, security rules and secret scans run before each commit and in CI. Tools and actions are pinned, and Renovate proposes updates.

@@ -6,8 +6,7 @@ locals {
   api_ip = var.proxmox.api_ips[var.name]
 
   # etcd is started once, on one node. The others join it.
-  bootstrap_node = sort(keys(var.nodes))[0]
-  bootstrap_ip   = local.node_ips[local.bootstrap_node]
+  bootstrap_ip = local.node_ips[sort(keys(var.nodes))[0]]
 
   cluster_endpoint = "https://${local.api_ip}:6443"
 
@@ -29,13 +28,13 @@ locals {
   ] : yamlencode(merge({ apiVersion = "v1alpha1" }, patch))]
 }
 
-# The cluster's root keys. They live in the state, so the state must be encrypted.
+# The cluster's root keys, new for every cluster. They live in the state, so the state must be encrypted.
 resource "talos_machine_secrets" "this" {
   talos_version = local.config_version
 
   lifecycle {
-    # New keys would lock us out of the running cluster.
-    prevent_destroy = true
+    # An older version here would make new keys, and lock us out of a running cluster.
+    ignore_changes = [talos_version]
   }
 }
 
@@ -68,11 +67,6 @@ resource "talos_machine" "node" {
   }
 }
 
-# Changes when the first node gets a new VM. The cluster is then empty and has to be built again.
-resource "terraform_data" "new_cluster" {
-  triggers_replace = proxmox_virtual_environment_vm.node[local.bootstrap_node].id
-}
-
 # Starts etcd, then owns Kubernetes upgrades.
 resource "talos_cluster" "this" {
   node                 = local.bootstrap_ip
@@ -81,10 +75,6 @@ resource "talos_cluster" "this" {
   kubernetes_version   = var.kubernetes_version
 
   depends_on = [talos_machine.node]
-
-  lifecycle {
-    replace_triggered_by = [terraform_data.new_cluster]
-  }
 }
 
 data "talos_client_configuration" "admin" {
@@ -114,7 +104,7 @@ data "http" "api_ready" {
     max_delay_ms = 5000
   }
 
-  # Without this, a rebuild would ask the old cluster while planning.
+  # Asks while applying, when the cluster exists, and not while planning.
   depends_on = [talos_cluster.this]
 
   lifecycle {

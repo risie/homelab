@@ -4,10 +4,6 @@ locals {
   charts = "${path.root}/../../../kubernetes/platform"
 }
 
-resource "terraform_data" "new_cluster" {
-  triggers_replace = module.cluster.id
-}
-
 # The cluster has no network until Cilium runs, so it comes before Argo CD.
 resource "helm_release" "cilium" {
   name              = "cilium"
@@ -18,9 +14,8 @@ resource "helm_release" "cilium" {
   depends_on = [module.cluster]
 
   lifecycle {
-    ignore_changes       = all
-    destroy              = false
-    replace_triggered_by = [terraform_data.new_cluster]
+    ignore_changes = all
+    destroy        = false
   }
 }
 
@@ -34,9 +29,8 @@ resource "helm_release" "argocd" {
   depends_on = [helm_release.cilium]
 
   lifecycle {
-    ignore_changes       = all
-    destroy              = false
-    replace_triggered_by = [terraform_data.new_cluster]
+    ignore_changes = all
+    destroy        = false
   }
 }
 
@@ -50,8 +44,7 @@ resource "helm_release" "applications" {
   depends_on = [helm_release.argocd]
 
   lifecycle {
-    ignore_changes       = all
-    destroy              = false
-    replace_triggered_by = [terraform_data.new_cluster]
+    ignore_changes = all
+    destroy        = false
   }
 }
