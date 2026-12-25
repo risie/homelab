@@ -83,3 +83,10 @@ data "talos_client_configuration" "admin" {
   endpoints            = values(local.node_ips)
   nodes                = values(local.node_ips)
 }
+
+resource "talos_cluster_kubeconfig" "admin" {
+  node                 = local.bootstrap_ip
+  client_configuration = talos_machine_secrets.this.client_configuration
+
+  depends_on = [talos_cluster.this]
+}

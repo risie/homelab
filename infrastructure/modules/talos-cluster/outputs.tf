@@ -8,3 +8,14 @@ output "talosconfig" {
   value       = data.talos_client_configuration.admin.talos_config
   sensitive   = true
 }
+
+output "kubernetes" {
+  description = "Admin credentials for the Kubernetes API, for other providers"
+  sensitive   = true
+  value = {
+    host                   = talos_cluster_kubeconfig.admin.kubernetes_client_configuration.host
+    cluster_ca_certificate = base64decode(talos_cluster_kubeconfig.admin.kubernetes_client_configuration.ca_certificate)
+    client_certificate     = base64decode(talos_cluster_kubeconfig.admin.kubernetes_client_configuration.client_certificate)
+    client_key             = base64decode(talos_cluster_kubeconfig.admin.kubernetes_client_configuration.client_key)
+  }
+}
