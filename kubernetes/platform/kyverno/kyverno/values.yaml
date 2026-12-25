@@ -1,0 +1,10 @@
+kyverno:
+  # Argo CD owns this config, so nothing should be left behind for Helm.
+  config:
+    preserve: false
+
+  # Only for policies that create or delete things, and we have none.
+  backgroundController:
+    enabled: false
+  cleanupController:
+    enabled: false

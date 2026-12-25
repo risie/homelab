@@ -42,3 +42,10 @@ repos:
         entry: conftest test --parser hcl2
         language: system
         files: ^infrastructure/.*\.tf$
+
+      - id: kyverno
+        name: kyverno (kubernetes)
+        entry: mise run policies
+        language: system
+        files: ^kubernetes/
+        pass_filenames: false

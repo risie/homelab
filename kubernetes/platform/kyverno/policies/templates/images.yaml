@@ -1,0 +1,29 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pinned-images
+  annotations:
+    policies.kyverno.io/title: POD-003 Images have a fixed version and come from known registries
+    policies.kyverno.io/description: We run what we reviewed. A tag like latest can change without anyone noticing.
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:
+    - name: not-kube-system
+      expression: request.namespace != "kube-system"
+  variables:
+    - name: images
+      expression: >-
+        (object.spec.containers + object.spec.?initContainers.orValue([])).map(c, c.image)
+  validations:
+    - expression: >-
+        variables.images.all(i, i.matches("(:[^:/@]+(@sha256:[0-9a-f]{64})?|@sha256:[0-9a-f]{64})$") && !i.matches(":latest(@|$)"))
+      message: "POD-003: use an image with a fixed version, not latest."
+    - expression: >-
+        variables.images.all(i, ["ghcr.io/", "quay.io/", "registry.k8s.io/", "reg.kyverno.io/kyverno/", "ecr-public.aws.com/docker/library/"].exists(r, i.startsWith(r)))
+      message: "POD-003: this registry is not on the list of known registries."

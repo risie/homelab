@@ -1,0 +1,25 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: resource-limits
+  annotations:
+    policies.kyverno.io/title: POD-004 Containers ask for CPU and memory, and have a memory limit
+    policies.kyverno.io/description: One app can't starve the node.
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:
+    - name: not-kube-system
+      expression: request.namespace != "kube-system"
+  validations:
+    - expression: >-
+        (object.spec.containers + object.spec.?initContainers.orValue([])).all(c,
+          c.?resources.?requests.?cpu.hasValue() &&
+          c.?resources.?requests.?memory.hasValue() &&
+          c.?resources.?limits.?memory.hasValue())
+      message: "POD-004: set resources.requests.cpu, resources.requests.memory and resources.limits.memory."

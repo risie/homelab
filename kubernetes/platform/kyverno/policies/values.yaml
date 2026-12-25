@@ -1,0 +1,8 @@
+# POD-002: the restricted Pod Security Standard, maintained by Kyverno.
+kyverno-policies:
+  podSecurityStandard: restricted
+  validationFailureAction: Deny
+  vpolExclude:
+    # Cilium and the control plane need access to the node.
+    excludeNamespaces:
+      - kube-system

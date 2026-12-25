@@ -43,6 +43,14 @@ argocd-apps:
             automated:
               prune: true
               selfHeal: true
+            # On a new cluster everything installs at once, so some have to wait for others.
+            retry:
+              limit: 10
+              refresh: true
+              backoff:
+                duration: 15s
+                factor: 2
+                maxDuration: 3m
             syncOptions:
               - CreateNamespace=true
               - ServerSideApply=true

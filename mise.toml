@@ -7,6 +7,8 @@ zizmor = "1.33.1"
 conftest = "0.71.1"
 talosctl = "1.14.9"
 kubectl = "1.36.8"
+helm = "3.20.2"
+kyverno = "1.19.2"
 
 # Cluster access stays in this repo's git-ignored .local folder, not in the home folder.
 [env]
@@ -32,6 +34,23 @@ run = "prek run"
 [tasks.lint]
 description = "Run every hook on every file"
 run = "prek run --all-files"
+
+[tasks.policies]
+description = "Check what Argo CD will install against the Kyverno policies"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+out="$(mktemp -d)"
+for chart in kubernetes/platform/*/*; do
+  name="$(basename "$chart")"
+  namespace="$(basename "$(dirname "$chart")")"
+  helm dependency update "$chart" > /dev/null
+  helm template "$name" "$chart" --namespace "$namespace" --skip-tests > "$out/$name.yaml"
+done
+
+kyverno apply "$out/policies.yaml" --resource "$out"
+'''
 
 [tasks.leaks]
 description = "Scan the whole git history for secrets"
