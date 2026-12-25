@@ -29,3 +29,16 @@ repos:
         entry: zizmor
         language: system
         files: ^\.github/workflows/
+
+      - id: conftest-verify
+        name: conftest (test the rules)
+        entry: conftest verify
+        language: system
+        files: ^policy/
+        pass_filenames: false
+
+      - id: conftest
+        name: conftest (infrastructure)
+        entry: conftest test --parser hcl2
+        language: system
+        files: ^infrastructure/.*\.tf$
