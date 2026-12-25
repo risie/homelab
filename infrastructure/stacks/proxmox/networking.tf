@@ -1,16 +1,16 @@
 resource "proxmox_sdn_zone_simple" "zone" {
-  id   = "lab"
+  id   = module.proxmox.network.zone
   ipam = "pve"
 }
 
 resource "proxmox_sdn_vnet" "vnet" {
-  id   = "labnet"
+  id   = module.proxmox.network.vnet
   zone = proxmox_sdn_zone_simple.zone.id
 }
 
 resource "proxmox_sdn_subnet" "subnet" {
-  cidr    = "10.10.0.0/24"
-  gateway = "10.10.0.1"
+  cidr    = module.proxmox.network.cidr
+  gateway = module.proxmox.network.gateway
   snat    = true
   vnet    = proxmox_sdn_vnet.vnet.id
 }

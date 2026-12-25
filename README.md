@@ -22,8 +22,8 @@ fnox exec -- tofu apply
 ## How it is built
 
 - **Stacks and modules.** A stack is something that runs, with its own state, so a mistake in one can't reach another. A module is a reusable part with secure defaults.
-- **Owners declare, consumers look up.** One stack owns each shared object, such as the lab network. Others read it from Proxmox, never from another stack's state.
-- **Least privilege.** Daily work uses a narrow API token. The `bootstrap` stack changes networking and host settings, so it has its own.
+- **Facts are written once.** `modules/proxmox` holds what everything shares, such as the host, storage and network. No stack reads another stack's state.
+- **Least privilege.** Daily work uses a narrow API token. The `proxmox` stack changes networking and host settings, so it has its own.
 - **Secrets stay in Bitwarden.** [fnox](https://fnox.jdx.dev) passes them to OpenTofu only while it runs. State is local and never committed, and encrypted where it holds cluster keys.
 - **Private lab network.** VMs sit on their own subnet behind the host. A VM's address comes from its ID: VM 201 is `10.10.0.201`.
 - **Checked twice.** The same lint and secret scans run before each commit and in CI. Tools and actions are pinned, and Renovate proposes updates.

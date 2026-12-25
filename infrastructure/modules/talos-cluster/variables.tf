@@ -3,9 +3,20 @@ variable "name" {
   type        = string
 }
 
-variable "api_vip" {
-  description = "Address of the Kubernetes API, shared by the nodes. Reserved in modules/lab-network"
-  type        = string
+variable "proxmox" {
+  description = "Where the cluster runs, from modules/proxmox. The cluster's name must have an address in api_ips"
+  type = object({
+    host       = string
+    vm_storage = string
+    api_ips    = map(string)
+    network = object({
+      vnet        = string
+      cidr        = string
+      gateway     = string
+      dns_domain  = string
+      dns_servers = list(string)
+    })
+  })
 }
 
 variable "image" {
@@ -22,11 +33,16 @@ variable "kubernetes_version" {
 }
 
 variable "nodes" {
-  description = "Node name => VM ID (201 gives 10.10.0.201) and the Proxmox node it runs on. Every node is a control plane that also runs workloads"
+  description = "Node name => VM ID, which also gives the address (111 is 10.10.0.111), and optionally another Proxmox host. Every node is a control plane that also runs workloads"
   type = map(object({
-    vm_id        = number
-    proxmox_node = string
+    vm_id = number
+    host  = optional(string)
   }))
+
+  validation {
+    condition     = alltrue([for node in var.nodes : node.vm_id >= 100 && node.vm_id <= 254])
+    error_message = "Use a VM ID from 100 to 254: it's also the last part of the node's address."
+  }
 
   validation {
     condition     = length(var.nodes) % 2 == 1

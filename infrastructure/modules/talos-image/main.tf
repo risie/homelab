@@ -5,8 +5,8 @@ locals {
 
 resource "proxmox_download_file" "this" {
   content_type       = "import"
-  datastore_id       = "local"
-  node_name          = var.node_name
+  datastore_id       = var.proxmox.image_storage
+  node_name          = var.proxmox.host
   url                = "https://factory.talos.dev/image/${local.schematic}/${var.talos_version}/nocloud-amd64.qcow2"
   file_name          = "talos-${var.talos_version}-nocloud-amd64.qcow2"
   checksum           = var.sha256

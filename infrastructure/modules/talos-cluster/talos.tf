@@ -1,10 +1,14 @@
 locals {
-  node_ips = { for name, network in module.network : name => split("/", network.ipv4_address)[0] }
+  # The VM ID is unique in Proxmox, so two nodes can never get the same address.
+  node_ips = { for name, node in var.nodes : name => cidrhost(var.proxmox.network.cidr, node.vm_id) }
+
+  # One address for the Kubernetes API that moves between the nodes.
+  api_ip = var.proxmox.api_ips[var.name]
 
   # etcd is started once, on one node. The others join it.
   bootstrap_ip = local.node_ips[sort(keys(var.nodes))[0]]
 
-  cluster_endpoint = "https://${var.api_vip}:6443"
+  cluster_endpoint = "https://${local.api_ip}:6443"
 
   # The config format the patches below are written for, not the version the nodes run.
   config_version = "v1.14.9"
@@ -12,9 +16,8 @@ locals {
   # Only what differs from the Talos defaults, which already bring Pod Security,
   # encryption of Kubernetes Secrets in etcd and audit logging.
   config_patches = [for patch in [
-    # One address for the Kubernetes API that moves between the nodes.
     { kind = "LinkAliasConfig", name = "lan", selector = { match = "link.driver == \"virtio_net\"" } },
-    { kind = "Layer2VIPConfig", name = var.api_vip, link = "lan" },
+    { kind = "Layer2VIPConfig", name = local.api_ip, link = "lan" },
 
     # Control planes also run workloads.
     { kind = "KubeNodeConfig", taints = { "node-role.kubernetes.io/control-plane" = { "$patch" = "delete" } } },

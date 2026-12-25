@@ -8,8 +8,10 @@ variable "sha256" {
   type        = string
 }
 
-variable "node_name" {
-  description = "Proxmox node to download the image to"
-  type        = string
-  default     = "proxmox"
+variable "proxmox" {
+  description = "Where to download the image, from modules/proxmox"
+  type = object({
+    host          = string
+    image_storage = string
+  })
 }

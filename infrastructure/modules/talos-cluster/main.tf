@@ -1,22 +1,9 @@
-locals {
-  datastore_id = "local-lvm"
-}
-
-# Each node's address on the lab network, derived from its VM ID.
-module "network" {
-  source   = "../lab-network"
-  for_each = var.nodes
-
-  vm_id     = each.value.vm_id
-  node_name = each.value.proxmox_node
-}
-
 # VM settings follow the Talos guide for Proxmox: UEFI, q35, VirtIO SCSI (not "single"), no ballooning.
 resource "proxmox_virtual_environment_vm" "node" {
   for_each = var.nodes
 
   name            = each.key
-  node_name       = each.value.proxmox_node
+  node_name       = coalesce(each.value.host, var.proxmox.host)
   vm_id           = each.value.vm_id
   machine         = "q35"
   bios            = "ovmf"
@@ -37,19 +24,19 @@ resource "proxmox_virtual_environment_vm" "node" {
   }
 
   network_device {
-    bridge   = module.network[each.key].vnet
+    bridge   = var.proxmox.network.vnet
     model    = "virtio"
     firewall = true
   }
 
   efi_disk {
-    datastore_id      = local.datastore_id
+    datastore_id      = var.proxmox.vm_storage
     type              = "4m"
     pre_enrolled_keys = false
   }
 
   disk {
-    datastore_id = local.datastore_id
+    datastore_id = var.proxmox.vm_storage
     import_from  = var.image.id
     interface    = "scsi0"
     discard      = "on"
@@ -58,18 +45,18 @@ resource "proxmox_virtual_environment_vm" "node" {
 
   # Only the network: Talos has no users, and gets the rest of its config over its API.
   initialization {
-    datastore_id = local.datastore_id
+    datastore_id = var.proxmox.vm_storage
 
     ip_config {
       ipv4 {
-        address = module.network[each.key].ipv4_address
-        gateway = module.network[each.key].gateway
+        address = "${local.node_ips[each.key]}/${split("/", var.proxmox.network.cidr)[1]}"
+        gateway = var.proxmox.network.gateway
       }
     }
 
     dns {
-      domain  = module.network[each.key].dns_domain
-      servers = module.network[each.key].dns_servers
+      domain  = var.proxmox.network.dns_domain
+      servers = var.proxmox.network.dns_servers
     }
   }
 
