@@ -100,3 +100,27 @@ resource "talos_cluster_kubeconfig" "admin" {
 
   depends_on = [talos_cluster.this]
 }
+
+# talos_cluster is done before the Kubernetes API answers on the shared address, so wait for that too.
+data "http" "api_ready" {
+  url             = "${local.cluster_endpoint}/readyz"
+  ca_cert_pem     = base64decode(talos_cluster_kubeconfig.admin.kubernetes_client_configuration.ca_certificate)
+  client_cert_pem = base64decode(talos_cluster_kubeconfig.admin.kubernetes_client_configuration.client_certificate)
+  client_key_pem  = base64decode(talos_cluster_kubeconfig.admin.kubernetes_client_configuration.client_key)
+
+  retry {
+    attempts     = 60
+    min_delay_ms = 5000
+    max_delay_ms = 5000
+  }
+
+  # Without this, a rebuild would ask the old cluster while planning.
+  depends_on = [talos_cluster.this]
+
+  lifecycle {
+    postcondition {
+      condition     = self.status_code == 200
+      error_message = "The Kubernetes API at ${local.cluster_endpoint} is not ready."
+    }
+  }
+}
