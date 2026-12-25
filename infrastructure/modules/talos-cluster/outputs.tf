@@ -1,3 +1,8 @@
+output "id" {
+  description = "Changes when the cluster is built again, so what runs in it can be installed again"
+  value       = terraform_data.new_cluster.id
+}
+
 output "nodes" {
   description = "Node name => IPv4 address, without prefix"
   value       = local.node_ips

@@ -22,7 +22,7 @@ What everything in this repo has to follow. Breaking a rule needs a comment that
 | **Proxmox** | | | |
 | PVE-001 | Every VM network card has the firewall switched on | Rules outside the VM hold even if the VM is taken over | Conftest checks the setting. The firewall rules: not yet |
 | PVE-002 | OpenTofu verifies Proxmox's certificate | Otherwise something else can pose as Proxmox and take the token | Not yet |
-| PVE-003 | VMs use Secure Boot | Only signed operating systems start | Not yet |
+| PVE-003 | VMs use Secure Boot | Only signed operating systems start | The image in `modules/talos-image`. A check: not yet |
 
 ## Add a rule
 

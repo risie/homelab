@@ -7,7 +7,7 @@ module "talos_image" {
 
   proxmox       = module.proxmox
   talos_version = "v1.14.9"
-  sha256        = "253c1eca4f03ebda436a7356a21e7c2fedd1f77d107109a8f7b9ad2e0a688588"
+  sha256        = "a793846e0196e5a500547493b1df40b3aa5c5e0b2cdb662f8d3776e58375da76"
 }
 
 module "cluster" {

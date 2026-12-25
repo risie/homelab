@@ -6,7 +6,8 @@ locals {
   api_ip = var.proxmox.api_ips[var.name]
 
   # etcd is started once, on one node. The others join it.
-  bootstrap_ip = local.node_ips[sort(keys(var.nodes))[0]]
+  bootstrap_node = sort(keys(var.nodes))[0]
+  bootstrap_ip   = local.node_ips[local.bootstrap_node]
 
   cluster_endpoint = "https://${local.api_ip}:6443"
 
@@ -67,6 +68,11 @@ resource "talos_machine" "node" {
   }
 }
 
+# Changes when the first node gets a new VM. The cluster is then empty and has to be built again.
+resource "terraform_data" "new_cluster" {
+  triggers_replace = proxmox_virtual_environment_vm.node[local.bootstrap_node].id
+}
+
 # Starts etcd, then owns Kubernetes upgrades.
 resource "talos_cluster" "this" {
   node                 = local.bootstrap_ip
@@ -75,6 +81,10 @@ resource "talos_cluster" "this" {
   kubernetes_version   = var.kubernetes_version
 
   depends_on = [talos_machine.node]
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.new_cluster]
+  }
 }
 
 data "talos_client_configuration" "admin" {

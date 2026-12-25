@@ -17,6 +17,12 @@ fnox exec -- tofu plan
 fnox exec -- tofu apply
 ```
 
+To rebuild the cluster from nothing, replace its VM. The cluster keys stay the same, so your credentials keep working, but everything stored in the cluster is lost:
+
+```bash
+fnox exec -- tofu apply -replace='module.cluster.proxmox_virtual_environment_vm.node["platform-1"]'
+```
+
 `talosctl` and `kubectl` read their credentials from `.local/`, which git ignores. The API users, roles and tokens in Proxmox are created by hand.
 
 ## How it is built

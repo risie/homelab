@@ -5,5 +5,5 @@ output "id" {
 
 output "installer" {
   description = "Installer for the same Talos build, used to upgrade running nodes"
-  value       = "factory.talos.dev/nocloud-installer/${local.schematic}:${var.talos_version}"
+  value       = "factory.talos.dev/nocloud-installer-secureboot/${local.schematic}:${var.talos_version}"
 }

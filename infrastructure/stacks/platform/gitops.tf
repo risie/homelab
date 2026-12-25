@@ -1,6 +1,11 @@
-# The first install only. Argo CD takes over all three, and changes to them go through kubernetes/platform.
+# Installed once per cluster. Argo CD takes over all three, so OpenTofu never changes or removes them.
+# Changes go through kubernetes/platform.
 locals {
   charts = "${path.root}/../../../kubernetes/platform"
+}
+
+resource "terraform_data" "new_cluster" {
+  triggers_replace = module.cluster.id
 }
 
 # The cluster has no network until Cilium runs, so it comes before Argo CD.
@@ -13,7 +18,9 @@ resource "helm_release" "cilium" {
   depends_on = [module.cluster]
 
   lifecycle {
-    ignore_changes = all
+    ignore_changes       = all
+    destroy              = false
+    replace_triggered_by = [terraform_data.new_cluster]
   }
 }
 
@@ -27,7 +34,9 @@ resource "helm_release" "argocd" {
   depends_on = [helm_release.cilium]
 
   lifecycle {
-    ignore_changes = all
+    ignore_changes       = all
+    destroy              = false
+    replace_triggered_by = [terraform_data.new_cluster]
   }
 }
 
@@ -41,6 +50,8 @@ resource "helm_release" "applications" {
   depends_on = [helm_release.argocd]
 
   lifecycle {
-    ignore_changes = all
+    ignore_changes       = all
+    destroy              = false
+    replace_triggered_by = [terraform_data.new_cluster]
   }
 }
