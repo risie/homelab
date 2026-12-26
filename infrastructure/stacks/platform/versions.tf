@@ -21,10 +21,6 @@ terraform {
   }
 }
 
-provider "proxmox" {
-  insecure = true
-}
-
 provider "helm" {
   kubernetes = module.cluster.kubernetes
 }
